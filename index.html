@@ -183,6 +183,22 @@ textarea{min-height:70px;resize:vertical}
 .ov{position:fixed;inset:0;background:rgb(20 12 22/.45);display:grid;place-items:center;z-index:50;padding:16px}
 .ov[hidden]{display:none}
 .sheet{background:var(--paper);border-radius:22px;width:min(520px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:20px 22px;box-shadow:0 20px 60px rgb(0 0 0/.3)}
+.ev.skip{opacity:.5}.ev.skip b{text-decoration:line-through}.ev.did b::after{content:" ✓";color:var(--c)}
+.sheet.rev{width:min(620px,100%)}
+.rsum{background:var(--panel);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:9px}
+.rtot{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 8px;margin-bottom:2px}.rtot b{font:400 34px/1 "DM Serif Display",serif}.rtot span{color:var(--mute)}
+.rtot em{margin-left:auto;font-style:normal;font-size:13px;font-weight:600;background:var(--paper);border-radius:20px;padding:3px 10px}.rtot em.ok{color:#2e7d4f}
+.rrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,170px) 82px;gap:10px;align-items:center;font-size:14px}
+.rn{display:flex;align-items:center;gap:7px;font-weight:600}.rbar{height:8px;border-radius:8px;background:color-mix(in srgb,var(--c) 18%,var(--paper));overflow:hidden}.rbar i{display:block;height:100%;background:var(--c);border-radius:8px}
+.rv{font-weight:700;white-space:nowrap;text-align:right}.rv small{color:var(--mute);font-weight:500}
+.rpat{display:flex;flex-direction:column;gap:8px}.rpat div{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--paper));border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:2px}.rpat span{font-size:14px;color:var(--mute)}
+.rlist{display:flex;flex-direction:column;gap:6px}.rlist .pm{margin-top:8px}
+.ri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:8px 10px;border-radius:12px;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 8%,var(--paper))}
+.ri.skip .rt b{text-decoration:line-through;color:var(--mute)}.rt b{display:block;overflow-wrap:anywhere}.rt span{font-size:13px;color:var(--mute)}
+.rbtn{display:flex;background:var(--panel);border-radius:10px;padding:2px}.rbtn button{border:0;background:none;border-radius:8px;padding:7px 10px;font:600 13px "Plus Jakarta Sans",sans-serif;color:var(--mute);cursor:pointer;min-height:36px}
+.rbtn button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}.ri.done .rbtn button.on{color:#2e7d4f}.ri.skip .rbtn button.on{color:#b23a3a}
+.rh{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px}.rh input{width:80px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
+@media (max-width:520px){.ri{grid-template-columns:1fr}.rbtn{justify-self:stretch}.rbtn button{flex:1}}
 .sheet h3{font:400 30px/1.1 "DM Serif Display",serif;margin:0 0 12px}
 .f{margin-bottom:12px}
 .f>label,.f>.lbl{display:block;margin-bottom:4px}
@@ -430,9 +446,11 @@ function renderWeek(){
  const others=S.cats.filter(c=>!(c.target>0)&&tot[c.id]>0);
  const small=innerWidth<700;if(!view.pmode){try{view.pmode=localStorage.getItem('domi-pmode')||'day'}catch(e){view.pmode='day'}}const phone=small&&view.pmode==='day';if(view.di==null||view.wk!==ymd(view.week)){view.wk=ymd(view.week);const ti=days.findIndex(d=>ymd(d)===td);view.di=ti<0?0:ti}
  const gi=phone?[view.di]:[0,1,2,3,4,5,6];
- let h=`<div class="bar1"><button class="btn ic" data-a="prev" aria-label="Previous week">‹</button><button class="btn ic" data-a="next" aria-label="Next week">›</button><button class="btn" data-a="today">This week</button><h2>${label}</h2><span class="sp"></span><div class="wacts">${(S.cfg.ideal||[]).length?'<button class="btn" data-a="ideal">Apply my ideal week</button>':''}<button class="btn" data-a="saveideal">${(S.cfg.ideal||[]).length?'Update ideal week':'Save as my ideal week'}</button>${hasWork?'<button class="btn" data-a="unfill">Remove work blocks</button>':'<button class="btn" data-a="fill">Add work blocks</button>'}<button class="btn" data-a="copy">Copy last week</button><button class="btn" data-a="clear" id="clr">Clear week</button></div>${small?`<div class="seg" role="group" aria-label="View"><button type="button" data-a="pm" data-m="day" class="${view.pmode==='day'?'on':''}">Day</button><button type="button" data-a="pm" data-m="week" class="${view.pmode==='week'?'on':''}">Week</button></div>`:''}<button class="btn pri newb" data-a="new">+ New</button></div>`;
+ let h=`<div class="bar1"><button class="btn ic" data-a="prev" aria-label="Previous week">‹</button><button class="btn ic" data-a="next" aria-label="Next week">›</button><button class="btn" data-a="today">This week</button><h2>${label}</h2><span class="sp"></span><div class="wacts">${(S.cfg.ideal||[]).length?'<button class="btn" data-a="ideal">Apply my ideal week</button>':''}<button class="btn" data-a="saveideal">${(S.cfg.ideal||[]).length?'Update ideal week':'Save as my ideal week'}</button>${hasWork?'<button class="btn" data-a="unfill">Remove work blocks</button>':'<button class="btn" data-a="fill">Add work blocks</button>'}${view.week<=new Date()?'<button class="btn" data-a="review">Week check-in</button>':''}<button class="btn" data-a="copy">Copy last week</button><button class="btn" data-a="clear" id="clr">Clear week</button></div>${small?`<div class="seg" role="group" aria-label="View"><button type="button" data-a="pm" data-m="day" class="${view.pmode==='day'?'on':''}">Day</button><button type="button" data-a="pm" data-m="week" class="${view.pmode==='week'?'on':''}">Week</button></div>`:''}<button class="btn pri newb" data-a="new">+ New</button></div>`;
  if(gState!=='ok')h+=`<div class="sunday gban"><span>${!tok?(CID?'Connect Google to sync your plans to every device and see your Event Mastery meetings.':'Finish setup to sync with Google: paste your Client ID in Setup.'):gState==='loading'?'Loading your Event Mastery calendar…':esc(gMsg)}</span>${gState!=='loading'?`<button data-a="${CID?'gconnect':'gosetup'}">${!tok?(CID?'Connect Google':'Open Setup'):'Try again'}</button>`:''}</div>`;
- if(isSun)h+=`<div class="sunday"><span>It's Sunday. Ready to plan the week ahead?</span><button data-a="next">Plan next week</button></div>`;
+ const nr=needsReview();
+ if(nr)h+=`<div class="sunday"><span>${new Date().getDay()===0?"It's Sunday.":'New week.'} Two minutes: how did last week really go?</span><button data-a="review" data-w="${ymd(nr)}">Check in</button></div>`;
+ else if(isSun)h+=`<div class="sunday"><span>It's Sunday. Ready to plan the week ahead?</span><button data-a="next">Plan next week</button></div>`;
  h+='<div class="meters">'+targets.map(c=>{const goal=c.target*nWork,v=tot[c.id],p=goal?Math.min(100,v/goal*100):0;return `<div class="m" style="--c:${col_(c.color)}"><div class="k"><span class="dot" style="background:var(--c)"></span>${esc(c.name)}</div><div class="v">${fmtH(v)} <small>of ${fmtH(goal)} · ${fmtH(c.target)}/day</small></div><div class="track"><i style="width:${p}%;background:var(--c)"></i></div></div>`}).join('')
  +`<div class="m"><div class="k">Free time left this week</div><div class="v">${fmtH(free)} <small>of ${fmtH(awake)} awake</small></div><div class="track"><i style="width:${awake?free/awake*100:0}%;background:var(--ink)"></i></div></div>`
  +`<div class="m"><div class="k">Life outside work</div><div class="chips" style="margin-top:8px">${others.length?others.map(c=>`<span class="chip" style="--c:${col_(c.color)}"><span class="dot" style="background:var(--c)"></span>${esc(c.name)} ${fmtH(tot[c.id])}</span>`).join(''):'<span class="chip" style="--c:#8a8190">Nothing planned yet: add gym, family, projects</span>'}${gh?`<span class="chip" style="--c:#4b5876">Google meetings ${fmtH(gh)}</span>`:''}</div></div></div>`;
@@ -453,7 +471,7 @@ function renderWeek(){
   const items=layout(s.loc.map(x=>({eObj:x,s:tm(x.start),e:tm(x.end),g:false})).concat(s.g.map(x=>({eObj:x,s:tm(x.start),e:tm(x.end),g:true}))));
   h+=`<div class="col${we?' we':''}" data-date="${ds}" style="height:${H}px">`;
   for(const it of items){const ev=it.eObj,top=(it.s-rs*60)/60*HPX,ht=Math.max(20,(it.e-it.s)/60*HPX-2),c=it.g?'var(--g)':col_(cat(ev.cat).color);
-   h+=`<div class="ev${it.g?' g':''}" ${it.g?`data-gid="${esc(ev.id)}"`:`data-id="${esc(ev.id)}"`} style="--c:${c};top:${top}px;--h:${ht}px;left:calc(${it.col/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><b>${esc(ev.title)}</b><span>${fmtT(it.s)} – ${fmtT(it.e)}</span>${ev.location?`<span>${esc(ev.location)}</span>`:''}</div>`}
+   h+=`<div class="ev${it.g?' g':''}${!it.g&&ev.r==='skip'?' skip':''}${!it.g&&ev.r!=null&&ev.r!=='skip'?' did':''}" ${it.g?`data-gid="${esc(ev.id)}"`:`data-id="${esc(ev.id)}"`} style="--c:${c};top:${top}px;--h:${ht}px;left:calc(${it.col/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><b>${esc(ev.title)}</b><span>${fmtT(it.s)} – ${fmtT(it.e)}</span>${ev.location?`<span>${esc(ev.location)}</span>`:''}</div>`}
   if(ds===td&&nowM>=rs*60&&nowM<=re*60)h+=`<div class="now" style="top:${(nowM-rs*60)/60*HPX}px"></div>`;
   h+='</div>'});
  h+='</div></div><p class="hint">Drag on the grid to block time, or tap an hour. Tap a block to edit it, or grab it to move it (press and hold on a phone). On your phone, swipe left or right to change days. Striped blocks come from your Event Mastery Google Calendar.</p>';
@@ -651,7 +669,7 @@ function drawDay(focus){
  $('#tdf').addEventListener('submit',e=>{e.preventDefault();const v=$('#tdi').value.trim();if(!v)return;putTd(ds,(TD[ds]||[]).concat({id:uid(),t:v,done:false}));drawDay(true);render()});
  if(focus)setTimeout(()=>$('#tdi')&&$('#tdi').focus(),30);
 }
-const closeSheet=()=>{dayOpen=null;$('#ov').hidden=true;$('#ov').innerHTML='';edit=null};
+const closeSheet=()=>{dayOpen=null;revOpen=null;$('#ov').hidden=true;$('#ov').innerHTML='';edit=null};
 async function save(ev){
  ev.preventDefault();
  const ad=$('#f-ad').checked,date=$('#f-date').value,catId=(document.querySelector('input[name=cat]:checked')||{}).value||'em';
@@ -700,6 +718,55 @@ function copyLast(){
   const n={...e,id:uid(),date:nd};delete n.gid;if(e.endDate)n.endDate=ymd(addD(pd(e.endDate),7));putEv(n);made.push(n)}
  render();toast(made.length?'Copied '+made.length+' plans from last week':'Nothing new to copy from last week',made.length?()=>made.forEach(x=>delEv(x.id)):null);
 }
+/* ---------- weekly check-in: plan vs. real life ---------- */
+const dur=e=>Math.max(0,tm(e.end)-tm(e.start));
+const lived=e=>e.r==='done'?dur(e):e.r==='skip'?0:typeof e.r==='number'?e.r:null;
+const revBlocks=ws=>weekEvents(ws).filter(e=>!e.allDay&&dur(e)>0).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start));
+const WDP=['Sundays','Mondays','Tuesdays','Wednesdays','Thursdays','Fridays','Saturdays'];
+function reviewWeek(){const t=new Date(),d=t.getDay();if(d===0)return wkStart(t);if(d===1)return wkStart(addD(t,-1));return null}
+function needsReview(){const ws=reviewWeek();return ws&&!(S.cfg.reviewed||[]).includes(ymd(ws))&&revBlocks(ws).length?ws:null}
+function patterns(ws){
+ const from=ymd(addD(ws,-35)),to=ymd(addD(ws,6));
+ const ev=Object.values(EV).filter(e=>!e.allDay&&e.r!=null&&e.date>=from&&e.date<=to&&dur(e)>0);
+ const out=[],grp={};
+ for(const e of ev){const k=e.cat+'|'+pd(e.date).getDay();(grp[k]=grp[k]||[]).push(e)}
+ const miss=[];
+ for(const[k,l]of Object.entries(grp)){const [c,wd]=k.split('|');const bad=l.filter(e=>lived(e)<dur(e)*0.5).length;if(bad>=2&&bad/l.length>=0.5)miss.push({c,wd:+wd,bad,n:l.length})}
+ miss.sort((a,b)=>b.bad-a.bad);
+ for(const m of miss.slice(0,3)){const c=cat(m.c);
+  const alt=Object.entries(grp).filter(([k,l])=>k.startsWith(m.c+'|')&&+k.split('|')[1]!==m.wd&&l.length>=2).map(([k,l])=>({wd:+k.split('|')[1],ok:l.filter(e=>lived(e)>=dur(e)*0.8).length,n:l.length})).filter(x=>x.ok/x.n>=0.75).sort((a,b)=>b.ok/b.n-a.ok/a.n||b.n-a.n)[0];
+  out.push({c,t:`${c.name} got skipped ${m.bad} of ${m.n} ${WDP[m.wd]}.`,fix:alt?`${WDP[alt.wd]} work much better (${alt.ok} of ${alt.n}). Try moving it there.`:`Try a shorter block, or an earlier time, on ${WDP[m.wd]}.`})}
+ for(const c of S.cats.filter(c=>c.target>0)){const l=ev.filter(e=>e.cat===c.id);if(l.length<3)continue;const p=l.reduce((s,e)=>s+dur(e),0),v=l.reduce((s,e)=>s+lived(e),0);
+  if(v<p*0.8){const days=new Set(l.map(e=>e.date)).size;out.push({c,t:`You're getting about ${fmtH(v/60/days)} of your ${fmtH(c.target)} ${c.name} days.`,fix:v<p*0.6?'Protect a fixed start time, or plan a smaller daily goal you can keep.':'Close. Guard the first hour of the block from meetings.'})}}
+ return out;
+}
+let revOpen=null,revPart=null;
+function openReview(ws){revOpen=ymd(wkStart(ws));revPart=null;$('#ov').hidden=false;drawReview(true)}
+function drawReview(anim){
+ const ws=pd(revOpen),bl=revBlocks(ws),we=addD(ws,6);
+ const range=ws.toLocaleDateString('en-US',{month:'short',day:'numeric'})+' – '+we.toLocaleDateString('en-US',{month:ws.getMonth()===we.getMonth()?undefined:'short',day:'numeric'});
+ const left=bl.filter(e=>e.r==null).length;
+ const cats=S.cats.map(c=>{const l=bl.filter(e=>e.cat===c.id);if(!l.length)return null;const p=l.reduce((s,e)=>s+dur(e),0),chk=l.filter(e=>e.r!=null),v=chk.reduce((s,e)=>s+lived(e),0);return {c,p,v,n:chk.length,all:l.length}}).filter(Boolean);
+ const tp=cats.reduce((s,x)=>s+x.p,0),tv=cats.reduce((s,x)=>s+x.v,0);
+ let h=`<div class="sheet rev${anim?' anim':''}"><h3>How did your week go?</h3><p class="hint" style="margin:-6px 0 14px">${range}. Tick what happened so you can see your plan next to real life.</p>`;
+ if(!bl.length)h+='<p>No blocks were planned this week.</p>';
+ else{
+  h+=`<div class="rsum"><div class="rtot"><b>${fmtH(tv/60)}</b> lived <span>of ${fmtH(tp/60)} planned</span>${left?`<em>${left} block${left>1?'s':''} to check</em>`:'<em class="ok">All checked</em>'}</div>`+cats.map(x=>`<div class="rrow" style="--c:${col_(x.c.color)}"><span class="rn"><span class="dot" style="background:var(--c)"></span>${esc(x.c.name)}</span><span class="rbar"><i style="width:${x.p?Math.min(100,x.v/x.p*100):0}%"></i></span><span class="rv">${fmtH(x.v/60)} <small>/ ${fmtH(x.p/60)}</small></span></div>`).join('')+'</div>';
+  const pt=patterns(ws);
+  if(pt.length)h+='<p class="lbl" style="margin:16px 0 6px">What I noticed</p><div class="rpat">'+pt.map(p=>`<div style="--c:${col_(p.c.color)}"><b>${esc(p.t)}</b><span>${esc(p.fix)}</span></div>`).join('')+'</div>';
+  h+=`<div class="bar1" style="margin:16px 0 6px"><p class="lbl" style="margin:0">Your blocks</p><span class="sp"></span>${left?'<button class="btn" type="button" data-x="rall">Mark the rest as done</button>':''}</div><div class="rlist">`;
+  let last='';
+  for(const e of bl){if(e.date!==last){last=e.date;h+=`<div class="pm">${pd(e.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</div>`}
+   const st=e.r==null?'':e.r==='done'?'done':e.r==='skip'?'skip':'part';
+   h+=`<div class="ri ${st}" style="--c:${col_(cat(e.cat).color)}"><div class="rt"><b>${esc(e.title)}</b><span>${fmtT(tm(e.start))} – ${fmtT(tm(e.end))} · ${fmtH(dur(e)/60)}</span></div><div class="rbtn" role="group" aria-label="What happened"><button type="button" data-rv="${esc(e.id)}" data-s="done" class="${st==='done'?'on':''}" aria-label="Done">✓ Done</button><button type="button" data-rv="${esc(e.id)}" data-s="part" class="${st==='part'?'on':''}">Partly</button><button type="button" data-rv="${esc(e.id)}" data-s="skip" class="${st==='skip'?'on':''}" aria-label="Skipped">Skipped</button></div>${st==='part'?`<label class="rh">Hours I actually did <input type="number" min="0" max="${dur(e)/60}" step="0.25" value="${+(e.r/60).toFixed(2)}" data-rh="${esc(e.id)}" inputmode="decimal"></label>`:''}</div>`}
+  h+='</div>';
+ }
+ const nx=ymd(addD(ws,7));
+ h+=`<div class="acts"><button class="btn" type="button" data-x="close">Close</button><span class="sp"></span><button class="btn pri" type="button" data-x="rnext" data-w="${nx}">Plan next week</button></div></div>`;
+ $('#ov').innerHTML=h;
+}
+function setR(id,r){const e=EV[id];if(!e)return;const n={...e};if(r==null)delete n.r;else n.r=r;putEv(n);markReviewed()}
+function markReviewed(){if(!revOpen)return;const l=S.cfg.reviewed||[];if(!l.includes(revOpen)&&revBlocks(pd(revOpen)).every(e=>EV[e.id].r!=null)){S.cfg.reviewed=l.concat(revOpen).slice(-60);putCfg()}}
 let clrArm=0;
 function clearWeek(){
  if(Date.now()-clrArm>4000){clrArm=Date.now();const b=$('#clr');if(b){b.textContent='Tap again to clear';b.classList.add('warn')}return}
@@ -771,7 +838,7 @@ $('#main').addEventListener('click',e=>{
   if(k==='prev')setWeek(addD(view.week,-7));else if(k==='next')setWeek(addD(view.week,7));else if(k==='today')setWeek(new Date());
   else if(k==='new'){const d=new Date(),ds=d>=view.week&&d<addD(view.week,7)?ymd(d):ymd(view.week);openEdit({date:ds,start:'09:00',end:'10:00'})}
   else if(k==='mprev'||k==='mnext'){const ms=$('#ms');if(ms){const w=ms.querySelector('.mp').getBoundingClientRect().width+16;ms.scrollBy({left:(k==='mnext'?1:-1)*w*(innerWidth>700?2:1),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
-  else if(k==='ideal')applyIdeal();else if(k==='saveideal')saveIdeal();
+  else if(k==='review')openReview(a.dataset.w?pd(a.dataset.w):view.week);else if(k==='ideal')applyIdeal();else if(k==='saveideal')saveIdeal();
   else if(k==='fill')fillWork();else if(k==='unfill'){const gone=weekEvents(view.week).filter(e=>!e.allDay&&cat(e.cat).target>0).map(clone);gone.forEach(e=>delEv(e.id));render();toast('Removed '+gone.length+' work blocks',()=>gone.forEach(putEv))}
   else if(k==='mon'){view.mon=a.dataset.m;render();const b=$('#bigm');if(b)b.scrollIntoView({block:'start',behavior:'smooth'})}else if(k==='monp'||k==='monn'){const [y,m]=view.mon.split('-').map(Number);const d=new Date(y,m-1+(k==='monn'?1:-1),1);view.mon=d.getFullYear()+'-'+pad(d.getMonth()+1);render()}
   else if(k==='pday'){const ni=+a.dataset.i;view.slide=ni>view.di?'l':ni<view.di?'r':null;view.di=ni;render()}
@@ -806,15 +873,19 @@ $('#main').addEventListener('change',e=>{
  if(t.id==='restore'&&t.files[0])restore(t.files[0]);
  if(t.id==='cid'){CID=t.value.trim();try{localStorage.setItem(CIDK,CID)}catch(e){}render();if(CID)toast('Client ID saved. Tap Connect Google.')}
 });
- $('#ov').addEventListener('change',e=>{const t=e.target;if(t.dataset.td&&dayOpen){putTd(dayOpen,(TD[dayOpen]||[]).map(x=>x.id===t.dataset.td?{...x,done:t.checked}:x));drawDay();render()}});
+ $('#ov').addEventListener('change',e=>{const t=e.target;if(t.dataset.rh&&revOpen){const x=EV[t.dataset.rh];if(!x)return;const v=Math.max(0,Math.min(dur(x),Math.round((+t.value||0)*60)));setR(x.id,v);drawReview();render();return}if(t.dataset.td&&dayOpen){putTd(dayOpen,(TD[dayOpen]||[]).map(x=>x.id===t.dataset.td?{...x,done:t.checked}:x));drawDay();render()}});
 $('#ov').addEventListener('click',e=>{
  const tx=e.target.closest('[data-tdx]');if(tx&&dayOpen){putTd(dayOpen,(TD[dayOpen]||[]).filter(x=>x.id!==tx.dataset.tdx));drawDay();render();return}
  const eo=e.target.closest('[data-eopen]');if(eo){const x=EV[eo.dataset.eopen];if(x){dayOpen=null;openEdit(x)}return}
  const go=e.target.closest('[data-gopen]');if(go){const x=G.find(z=>z.id===go.dataset.gopen);if(x){dayOpen=null;openGoogle(x)}return}
+ const rv=e.target.closest('[data-rv]');if(rv&&revOpen){const x=EV[rv.dataset.rv];if(!x)return;const st=rv.dataset.s,cur=x.r==null?'':x.r==='done'?'done':x.r==='skip'?'skip':'part';
+  if(st===cur)setR(x.id,null);else setR(x.id,st==='part'?Math.round(dur(x)/2/15)*15:st);drawReview();render();return}
  if(e.target===$('#ov'))return closeSheet();
  const x=e.target.closest('[data-x]');if(!x)return;const k=x.dataset.x;
  if(k==='close')closeSheet();
  else if(k==='carry'){const ds=dayOpen,nx=ymd(addD(pd(ds),1)),left=(TD[ds]||[]).filter(x=>!x.done);putTd(nx,(TD[nx]||[]).concat(left.map(x=>({...x,id:uid()}))));putTd(ds,(TD[ds]||[]).filter(x=>x.done));drawDay();render();toast('Moved '+left.length+' to tomorrow')}
+ else if(k==='rall'){const l=revBlocks(pd(revOpen)).filter(e=>e.r==null);l.forEach(e=>{const n={...EV[e.id],r:'done'};putEv(n)});markReviewed();drawReview();render()}
+ else if(k==='rnext'){const w=x.dataset.w;closeSheet();setWeek(pd(w))}
  else if(k==='dayadd'){const ds=dayOpen;closeSheet();openEdit({date:ds,start:'09:00',end:'10:00'})}
  else if(k==='del'){if(!x.dataset.armed){x.dataset.armed=1;x.textContent='Tap again to delete';return}const old=clone(EV[edit.id]);delEv(edit.id);closeSheet();render();toast('Deleted '+old.title,()=>putEv(old))}
  else if(k==='dup'){const o={...EV[edit.id]};delete o.id;delete o.gid;closeSheet();openEdit(o)}
