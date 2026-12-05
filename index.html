@@ -297,10 +297,10 @@ try{const t=JSON.parse(localStorage.getItem(TOKK)||'null');if(t&&t.exp>Date.now(
   try{localStorage.setItem(TOKK,JSON.stringify({tok,exp:tokExp}));localStorage.setItem(SIGNK,'1');localStorage.removeItem('domi-auth-try')}catch(e){}
   history.replaceState(null,'',location.pathname+location.search+'#'+st)}
  else if(h.get('error')){storeNote='';history.replaceState(null,'',location.pathname+location.search+'#'+st)}})();
-function signIn(silent){
+function signIn(silent,consent){
  if(!CID){location.hash='setup';toast('Paste your Google Client ID in Setup first.');return}
  const q=new URLSearchParams({client_id:CID,redirect_uri:location.origin+location.pathname,response_type:'token',scope:SCOPES,include_granted_scopes:'true',state:view.tab});
- if(silent)q.set('prompt','none');const hint=localStorage.getItem('domi-planner-hint');if(hint)q.set('login_hint',hint);
+ if(silent)q.set('prompt','none');else if(consent)q.set('prompt','consent');const hint=localStorage.getItem('domi-planner-hint');if(hint)q.set('login_hint',hint);
  try{localStorage.setItem('domi-auth-try',String(Date.now()))}catch(e){}
  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q);
 }
@@ -330,15 +330,15 @@ function applyRemote(R,merge){
   if((R.updated||0)>(S.cfg.updated||0)){if(Array.isArray(R.cats))S.cats=R.cats;S.cfg={...DEF_CFG,...(R.cfg||{}),bdaySeeded:1}}}
  else{EV=R.ev||{};TD=R.td||{};if(Array.isArray(R.cats))S.cats=R.cats;S.cfg={...DEF_CFG,...(R.cfg||{})}}
 }
-let syncing=null,syncAt=0;
+let syncing=null,syncAt=0,syncErr='';
 function sync(){
  if(!tok)return Promise.resolve();if(syncing)return syncing;
  syncing=(async()=>{try{
   const R=await readRemote();
   if(R&&R.app==='domi-planner'&&R.updated!==lastSynced){applyRemote(R,dirty);if(!dirty){lastSynced=R.updated;saveLocal();seedBdays();render()}}
   if(dirty||!R){S.cfg.updated=Math.max(Date.now(),((R&&R.updated)||0)+1);await writeRemote(snapshotObj());lastSynced=S.cfg.updated;dirty=false;saveLocal();render()}
-  store='cloud';storeNote='';syncAt=Date.now();
- }catch(e){console.warn(e);if(e&&e.code==='auth'){store='local'}else storeNote='offline'}finally{syncing=null;setSync()}})();
+  store='cloud';storeNote='';syncErr='';syncAt=Date.now();
+ }catch(e){console.warn(e);if(e&&e.code==='auth'){store='local'}else if(e&&e.code==='http'){syncErr=e.status===403&&/has not been used|is disabled|accessNotConfigured|SERVICE_DISABLED/i.test(e.message||'')?'api':e.status===403?'perm':'http '+e.status}else storeNote='offline'}finally{syncing=null;setSync()}})();
  return syncing;
 }
 function changed(){S.cfg.updated=Date.now();dirty=true;saveLocal();clearTimeout(upT);upT=setTimeout(()=>sync().then(()=>{if(dirty&&tok){clearTimeout(upT);upT=setTimeout(sync,3000)}}),1200)}
@@ -427,7 +427,8 @@ $('#tundo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toa
 /* ---------- header status ---------- */
 function ago(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
 function setSync(){
- const a=store==='cloud'?(storeNote==='offline'?'<span><span class="dot" style="background:#f2c46b"></span>Offline. Changes will sync when you are back</span>':`<button type="button" class="syncb" data-a="syncnow" title="Check for changes from your other devices"><span class="dot" style="background:#7fd4a4"></span><b>Connected</b>${(()=>{try{const m=localStorage.getItem('domi-planner-hint');return m?' as '+esc(m):''}catch(e){return ''}})()} · synced ${ago(syncAt||Date.now())} <u>Refresh</u></button>`):(tok?'<span><span class="dot" style="background:#f2c46b"></span>Saved on this device, connecting…</span>':'<button type="button" class="syncb" data-a="gconnect"><span class="dot" style="background:#f2c46b"></span><b>Not connected.</b> Changes stay on this device. <u>Connect Google</u></button>');
+ const pn=(CID||'').split('-')[0];
+ const a=syncErr==='api'?`<a class="syncb" href="https://console.developers.google.com/apis/api/drive.googleapis.com/overview?project=${esc(pn)}" target="_blank" rel="noopener"><span class="dot" style="background:#f28b8b"></span><b>Not syncing between devices.</b> Google Drive is turned off for your planner. <u>Turn it on</u></a>`:syncErr==='perm'?'<button type="button" class="syncb" data-a="reconsent"><span class="dot" style="background:#f28b8b"></span><b>Not syncing between devices.</b> Google needs your OK to save your plans. <u>Allow</u></button>':syncErr?`<button type="button" class="syncb" data-a="syncnow"><span class="dot" style="background:#f28b8b"></span><b>Not syncing</b> (Google error ${esc(syncErr.slice(5))}). <u>Try again</u></button>`:store==='cloud'?(storeNote==='offline'?'<span><span class="dot" style="background:#f2c46b"></span>Offline. Changes will sync when you are back</span>':`<button type="button" class="syncb" data-a="syncnow" title="Check for changes from your other devices"><span class="dot" style="background:#7fd4a4"></span><b>Connected</b>${(()=>{try{const m=localStorage.getItem('domi-planner-hint');return m?' as '+esc(m):''}catch(e){return ''}})()} · synced ${ago(syncAt||Date.now())} <u>Refresh</u></button>`):(tok?'<span><span class="dot" style="background:#f2c46b"></span>Saved on this device, connecting…</span>':'<button type="button" class="syncb" data-a="gconnect"><span class="dot" style="background:#f2c46b"></span><b>Not connected.</b> Changes stay on this device. <u>Connect Google</u></button>');
  const g=gState==='ok'?'<span><span class="dot" style="background:#a7b4c8"></span>Event Mastery calendar synced '+ago(gAt)+'</span>':gState==='loading'?'<span>Syncing with Google…</span>':gState==='err'?'<span><span class="dot" style="background:#f28b8b"></span>Calendar not synced</span>':'';
  $('#sync').innerHTML=a+g;
 }
@@ -935,7 +936,7 @@ seedBdays();
 route();setSync();
 if(tok)onAuth();else if(canAuto())setTimeout(()=>signIn(true),400);
 setInterval(()=>{if(document.visibilityState==='visible'&&tok){refreshWeek();sync()}},300000);
-$('#sync').addEventListener('click',e=>{if(e.target.closest('[data-a=syncnow]')){if(tok&&Date.now()<tokExp)sync().then(()=>{refreshWeek();toast(storeNote==='offline'?'Offline right now. Will sync when you are back.':'Up to date with your other devices')});else signIn(true)}else if(e.target.closest('[data-a=gconnect]'))signIn(false)});
+$('#sync').addEventListener('click',e=>{if(e.target.closest('[data-a=syncnow]')){if(tok&&Date.now()<tokExp)sync().then(()=>{refreshWeek();toast(storeNote==='offline'?'Offline right now. Will sync when you are back.':'Up to date with your other devices')});else signIn(true)}else if(e.target.closest('[data-a=gconnect]'))signIn(false);else if(e.target.closest('[data-a=reconsent]'))signIn(false,true)});
 setInterval(()=>{if(document.visibilityState==='visible'&&tok&&Date.now()<tokExp&&!dirty&&$('#ov').hidden)sync()},20000);
 addEventListener('focus',()=>{if(tok&&Date.now()<tokExp)sync()});addEventListener('pageshow',e=>{if(e.persisted&&tok&&Date.now()<tokExp){refreshWeek();sync()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(tok&&Date.now()<tokExp){refreshWeek();sync()}else if(tok||localStorage.getItem(SIGNK)){tok='';mcp=null;if(canAuto()&&$('#ov').hidden)signIn(true);else{render();setSync()}}});
