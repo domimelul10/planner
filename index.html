@@ -35,7 +35,7 @@ button{cursor:pointer}
 .top h1{font:400 44px/1.05 "DM Serif Display",serif;margin:0;letter-spacing:-.01em}
 .top h1 em{color:var(--blush)}
 #sync{margin:4px 0 14px;font-size:13px;color:#d9cbdc;display:flex;flex-wrap:wrap;gap:4px 14px}
-#sync b{font-weight:600;color:#fff}
+#sync b{font-weight:600;color:#fff}.syncb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.syncb u{color:#fff;text-underline-offset:3px}.syncb:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:4px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px}
 .tabs{display:flex;gap:4px}
 .tabs a{color:#e6d9e8;text-decoration:none;padding:12px 20px;border-radius:14px 14px 0 0;font-weight:600;min-height:44px}
@@ -199,6 +199,10 @@ textarea{min-height:70px;resize:vertical}
 .rbtn button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}.ri.done .rbtn button.on{color:#2e7d4f}.ri.skip .rbtn button.on{color:#b23a3a}
 .rh{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:14px}.rh input{width:80px;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink)}
 @media (max-width:520px){.ri{grid-template-columns:1fr}.rbtn{justify-self:stretch}.rbtn button{flex:1}}
+.kseg{display:flex;background:var(--panel);border-radius:12px;padding:3px;gap:2px}.kseg label{flex:1;cursor:pointer}.kseg input{position:absolute;opacity:0;pointer-events:none}.kseg span{display:block;text-align:center;padding:9px 10px;border-radius:9px;font-weight:600;font-size:14px;color:var(--mute)}.kseg input:checked+span{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}.kseg input:focus-visible+span{outline:2px solid var(--focus)}
+.ksplit{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:13px;color:var(--mute);font-weight:600}.kev{color:#9a6b12}.ksplit.rk{grid-column:1/-1;margin:-4px 0 2px 22px}.ksplit small{font-weight:500;color:var(--mute)}
+.ktag{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;color:#7a5410;background:#f6e7c4;border-radius:6px;padding:1px 6px;margin:2px 0}
+.emm{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 22px;background:var(--panel);border-left:4px solid var(--c);border-radius:14px;padding:12px 16px;margin:0 0 14px}.emm .k{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--mute);width:100%}.emm b{font:400 26px/1 "DM Serif Display",serif}.emm .kev b{color:#9a6b12}.emm small{width:100%;color:var(--mute)}
 .sheet h3{font:400 30px/1.1 "DM Serif Display",serif;margin:0 0 12px}
 .f{margin-bottom:12px}
 .f>label,.f>.lbl{display:block;margin-bottom:4px}
@@ -326,14 +330,14 @@ function applyRemote(R,merge){
   if((R.updated||0)>(S.cfg.updated||0)){if(Array.isArray(R.cats))S.cats=R.cats;S.cfg={...DEF_CFG,...(R.cfg||{}),bdaySeeded:1}}}
  else{EV=R.ev||{};TD=R.td||{};if(Array.isArray(R.cats))S.cats=R.cats;S.cfg={...DEF_CFG,...(R.cfg||{})}}
 }
-let syncing=null;
+let syncing=null,syncAt=0;
 function sync(){
  if(!tok)return Promise.resolve();if(syncing)return syncing;
  syncing=(async()=>{try{
   const R=await readRemote();
   if(R&&R.app==='domi-planner'&&R.updated!==lastSynced){applyRemote(R,dirty);if(!dirty){lastSynced=R.updated;saveLocal();seedBdays();render()}}
   if(dirty||!R){S.cfg.updated=Math.max(Date.now(),((R&&R.updated)||0)+1);await writeRemote(snapshotObj());lastSynced=S.cfg.updated;dirty=false;saveLocal();render()}
-  store='cloud';storeNote='';
+  store='cloud';storeNote='';syncAt=Date.now();
  }catch(e){console.warn(e);if(e&&e.code==='auth'){store='local'}else storeNote='offline'}finally{syncing=null;setSync()}})();
  return syncing;
 }
@@ -400,6 +404,7 @@ function dayStats(ds,P){
  const a0=S.cfg.dayStart*60,a1=S.cfg.dayEnd*60,clip=iv=>iv.map(([a,b])=>[Math.max(a,a0),Math.min(b,a1)]);
  const by={};
  for(const c of S.cats){let iv=loc.filter(e=>e.cat===c.id).map(e=>[tm(e.start),tm(e.end)]);if(c.id==='em'&&S.cfg.gCount)iv=iv.concat(g.map(e=>[tm(e.start),tm(e.end)]));by[c.id]=union(iv)}
+ by.emEv=union(loc.filter(e=>e.cat==='em'&&e.kind==='event').map(e=>[tm(e.start),tm(e.end)]));
  const busy=union(clip(loc.map(e=>[tm(e.start),tm(e.end)]).concat(g.map(e=>[tm(e.start),tm(e.end)]))));
  const awake=Math.max(0,S.cfg.dayEnd-S.cfg.dayStart);
  return {loc,g,by,free:Math.max(0,awake-busy),awake,gh:union(g.map(e=>[tm(e.start),tm(e.end)]))};
@@ -422,7 +427,7 @@ $('#tundo').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('#toa
 /* ---------- header status ---------- */
 function ago(t){const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':Math.round(m/60)+' h ago'}
 function setSync(){
- const a=store==='cloud'?(storeNote==='offline'?'<span><span class="dot" style="background:#f2c46b"></span>Offline. Changes will sync when you are back</span>':'<span><span class="dot" style="background:#7fd4a4"></span><b>Saved</b> to your Google Drive, on every device</span>'):'<span><span class="dot" style="background:#f2c46b"></span>Saved on this device'+(tok?'':' · connect Google to sync')+'</span>';
+ const a=store==='cloud'?(storeNote==='offline'?'<span><span class="dot" style="background:#f2c46b"></span>Offline. Changes will sync when you are back</span>':`<button type="button" class="syncb" data-a="syncnow" title="Check for changes from your other devices"><span class="dot" style="background:#7fd4a4"></span><b>Connected</b>${(()=>{try{const m=localStorage.getItem('domi-planner-hint');return m?' as '+esc(m):''}catch(e){return ''}})()} · synced ${ago(syncAt||Date.now())} <u>Refresh</u></button>`):(tok?'<span><span class="dot" style="background:#f2c46b"></span>Saved on this device, connecting…</span>':'<button type="button" class="syncb" data-a="gconnect"><span class="dot" style="background:#f2c46b"></span><b>Not connected.</b> Changes stay on this device. <u>Connect Google</u></button>');
  const g=gState==='ok'?'<span><span class="dot" style="background:#a7b4c8"></span>Event Mastery calendar synced '+ago(gAt)+'</span>':gState==='loading'?'<span>Syncing with Google…</span>':gState==='err'?'<span><span class="dot" style="background:#f28b8b"></span>Calendar not synced</span>':'';
  $('#sync').innerHTML=a+g;
 }
@@ -438,7 +443,7 @@ function renderWeek(){
  const a=days[0],b=days[6];
  const label=a.getMonth()===b.getMonth()?MO[a.getMonth()].slice(0,3)+' '+a.getDate()+' – '+b.getDate()+', '+b.getFullYear():MO[a.getMonth()].slice(0,3)+' '+a.getDate()+' – '+MO[b.getMonth()].slice(0,3)+' '+b.getDate()+', '+b.getFullYear();
  const nWork=S.cfg.workDays.length;
- const tot={};S.cats.forEach(c=>tot[c.id]=stats.reduce((s,x)=>s+x.by[c.id],0));
+ const tot={};S.cats.forEach(c=>tot[c.id]=stats.reduce((s,x)=>s+x.by[c.id],0));tot.emEv=stats.reduce((s,x)=>s+x.by.emEv,0);
  const free=stats.reduce((s,x)=>s+x.free,0),awake=stats.reduce((s,x)=>s+x.awake,0),gh=stats.reduce((s,x)=>s+x.gh,0);
  const isSun=new Date().getDay()===0&&ymd(view.week)===ymd(wkStart(new Date()));
  const targets=S.cats.filter(c=>c.target>0);
@@ -451,7 +456,7 @@ function renderWeek(){
  const nr=needsReview();
  if(nr)h+=`<div class="sunday"><span>${new Date().getDay()===0?"It's Sunday.":'New week.'} Two minutes: how did last week really go?</span><button data-a="review" data-w="${ymd(nr)}">Check in</button></div>`;
  else if(isSun)h+=`<div class="sunday"><span>It's Sunday. Ready to plan the week ahead?</span><button data-a="next">Plan next week</button></div>`;
- h+='<div class="meters">'+targets.map(c=>{const goal=c.target*nWork,v=tot[c.id],p=goal?Math.min(100,v/goal*100):0;return `<div class="m" style="--c:${col_(c.color)}"><div class="k"><span class="dot" style="background:var(--c)"></span>${esc(c.name)}</div><div class="v">${fmtH(v)} <small>of ${fmtH(goal)} · ${fmtH(c.target)}/day</small></div><div class="track"><i style="width:${p}%;background:var(--c)"></i></div></div>`}).join('')
+ h+='<div class="meters">'+targets.map(c=>{const goal=c.target*nWork,v=tot[c.id],p=goal?Math.min(100,v/goal*100):0;return `<div class="m" style="--c:${col_(c.color)}"><div class="k"><span class="dot" style="background:var(--c)"></span>${esc(c.name)}</div><div class="v">${fmtH(v)} <small>of ${fmtH(goal)} · ${fmtH(c.target)}/day</small></div><div class="track"><i style="width:${p}%;background:var(--c)"></i></div>${c.id==='em'?`<div class="ksplit"><span>${fmtH(v-tot.emEv)} regular</span><span class="kev">★ ${fmtH(tot.emEv)} event hours</span></div>`:''}</div>`}).join('')
  +`<div class="m"><div class="k">Free time left this week</div><div class="v">${fmtH(free)} <small>of ${fmtH(awake)} awake</small></div><div class="track"><i style="width:${awake?free/awake*100:0}%;background:var(--ink)"></i></div></div>`
  +`<div class="m"><div class="k">Life outside work</div><div class="chips" style="margin-top:8px">${others.length?others.map(c=>`<span class="chip" style="--c:${col_(c.color)}"><span class="dot" style="background:var(--c)"></span>${esc(c.name)} ${fmtH(tot[c.id])}</span>`).join(''):'<span class="chip" style="--c:#8a8190">Nothing planned yet: add gym, family, projects</span>'}${gh?`<span class="chip" style="--c:#4b5876">Google meetings ${fmtH(gh)}</span>`:''}</div></div></div>`;
  if(phone)h+='<div class="pdays">'+days.map((d,i)=>{const ds=ymd(d),has=stats[i].loc.length+stats[i].g.length+Object.values(EV).filter(e=>inRange(e,ds)).length;return `<button type="button" data-a="pday" data-i="${i}" class="${i===view.di?'on':''}${ds===td?' tdy':''}"><span>${WD[d.getDay()].slice(0,2)}</span><b>${d.getDate()}</b>${has?'<i></i>':''}</button>`}).join('')+'</div>';
@@ -471,7 +476,7 @@ function renderWeek(){
   const items=layout(s.loc.map(x=>({eObj:x,s:tm(x.start),e:tm(x.end),g:false})).concat(s.g.map(x=>({eObj:x,s:tm(x.start),e:tm(x.end),g:true}))));
   h+=`<div class="col${we?' we':''}" data-date="${ds}" style="height:${H}px">`;
   for(const it of items){const ev=it.eObj,top=(it.s-rs*60)/60*HPX,ht=Math.max(20,(it.e-it.s)/60*HPX-2),c=it.g?'var(--g)':col_(cat(ev.cat).color);
-   h+=`<div class="ev${it.g?' g':''}${!it.g&&ev.r==='skip'?' skip':''}${!it.g&&ev.r!=null&&ev.r!=='skip'?' did':''}" ${it.g?`data-gid="${esc(ev.id)}"`:`data-id="${esc(ev.id)}"`} style="--c:${c};top:${top}px;--h:${ht}px;left:calc(${it.col/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><b>${esc(ev.title)}</b><span>${fmtT(it.s)} – ${fmtT(it.e)}</span>${ev.location?`<span>${esc(ev.location)}</span>`:''}</div>`}
+   h+=`<div class="ev${it.g?' g':''}${!it.g&&ev.r==='skip'?' skip':''}${!it.g&&ev.r!=null&&ev.r!=='skip'?' did':''}" ${it.g?`data-gid="${esc(ev.id)}"`:`data-id="${esc(ev.id)}"`} style="--c:${c};top:${top}px;--h:${ht}px;left:calc(${it.col/it.n*100}% + 2px);width:calc(${100/it.n}% - 4px)"><b>${esc(ev.title)}</b>${!it.g&&ev.kind==='event'?'<em class="ktag">★ Event hours</em>':''}<span>${fmtT(it.s)} – ${fmtT(it.e)}</span>${ev.location?`<span>${esc(ev.location)}</span>`:''}</div>`}
   if(ds===td&&nowM>=rs*60&&nowM<=re*60)h+=`<div class="now" style="top:${(nowM-rs*60)/60*HPX}px"></div>`;
   h+='</div>'});
  h+='</div></div><p class="hint">Drag on the grid to block time, or tap an hour. Tap a block to edit it, or grab it to move it (press and hold on a phone). On your phone, swipe left or right to change days. Striped blocks come from your Event Mastery Google Calendar.</p>';
@@ -505,10 +510,16 @@ function dayItems(ds){
   .concat(Object.values(EV).filter(e=>!e.allDay&&e.date===ds&&!(cat(e.cat).target>0)).map(e=>({e,k:tm(e.start)})));
  return all.sort((a,b)=>a.k-b.k).map(({e,k})=>`<div class="it" data-id="${esc(e.id)}" style="--c:${col_(cat(e.cat).color)}">${k>=0?`<small>${fmtT(k)}</small> `:''}${esc(e.title)}</div>`).join('');
 }
+function emMonth(y,m){
+ const a=y+'-'+pad(m)+'-01',b=y+'-'+pad(m)+'-31',l=Object.values(EV).filter(e=>!e.allDay&&e.cat==='em'&&e.date>=a&&e.date<=b&&dur(e)>0);
+ if(!l.length)return '';
+ const sum=f=>l.filter(f).reduce((s,e)=>s+dur(e),0)/60,lv=f=>l.filter(e=>f(e)&&e.r!=null).reduce((s,e)=>s+lived(e),0)/60,isE=e=>e.kind==='event',isR=e=>e.kind!=='event',chk=l.some(e=>e.r!=null);
+ return `<div class="emm" style="--c:${col_(cat('em').color)}"><span class="k"><span class="dot" style="background:var(--c)"></span>Event Mastery in ${MO[m-1]}</span><div><b>${fmtH(sum(isR))}</b> regular work</div><div class="kev"><b>★ ${fmtH(sum(isE))}</b> event hours</div>${chk?`<small>Checked in so far: ${fmtH(lv(isR))} regular · ${fmtH(lv(isE))} event</small>`:'<small>Planned hours. Week check-ins update what you actually did.</small>'}</div>`;
+}
 function renderMonthsTab(){
  const n=new Date();if(!view.mon)view.mon=n.getFullYear()+'-'+pad(n.getMonth()+1);
  const [y,m]=view.mon.split('-').map(Number),f=new Date(y,m-1,1),nd=new Date(y,m,0).getDate(),td=ymd(n),phone=innerWidth<700;
- let h=renderMonths()+`<section class="bigm" id="bigm"><div class="bmh"><button class="btn ic" data-a="monp" aria-label="Previous month">‹</button><h3>${MO[m-1]} ${y}</h3><button class="btn ic" data-a="monn" aria-label="Next month">›</button></div>`;
+ let h=renderMonths()+`<section class="bigm" id="bigm"><div class="bmh"><button class="btn ic" data-a="monp" aria-label="Previous month">‹</button><h3>${MO[m-1]} ${y}</h3><button class="btn ic" data-a="monn" aria-label="Next month">›</button></div>`+emMonth(y,m);
  if(phone){
   h+='<div class="agd">';
   for(let d=1;d<=nd;d++){const dt=new Date(y,m-1,d),ds=ymd(dt),its=dayItems(ds);if(!its&&ds!==td)continue;
@@ -627,6 +638,7 @@ function openEdit(o){
  $('#ov').innerHTML=`<form class="sheet" id="fm" novalidate><h3>${isNew?'New plan':'Edit plan'}</h3>
  <div class="f"><label for="f-title" class="lbl">What</label><input type="text" id="f-title" value="${esc(o.title||'')}" placeholder="e.g. Vendor calls, Gym, Dinner with Sofi" autocomplete="off"></div>
  <div class="f"><span class="lbl">Category</span><div class="cats">${S.cats.map(k=>`<label style="--c:${col_(k.color)}"><input type="radio" name="cat" value="${esc(k.id)}"${k.id===c0?' checked':''}><i></i>${esc(k.name)}</label>`).join('')}</div></div>
+ <div class="f" id="w-kind"${c0==='em'&&!ad?'':' hidden'}><span class="lbl">Type of hours</span><div class="kseg"><label><input type="radio" name="kind" value=""${o.kind!=='event'?' checked':''}><span>Regular work</span></label><label><input type="radio" name="kind" value="event"${o.kind==='event'?' checked':''}><span>★ Event hours</span></label></div></div>
  <label class="chk"><input type="checkbox" id="f-ad"${ad?' checked':''}>All day or several days</label>
  <label class="chk" id="w-yr"${ad?'':' hidden'}><input type="checkbox" id="f-yr"${o.yearly?' checked':''}>Repeats every year (birthdays, anniversaries)</label>
  <div class="f row2"><label><span class="lbl">Date</span><input type="date" id="f-date" value="${esc(o.date)}"></label>
@@ -639,6 +651,7 @@ function openEdit(o){
  <p class="err" id="f-err"></p>
  <div class="acts">${isNew?'':'<button type="button" class="btn warn" data-x="del">Delete</button><button type="button" class="btn" data-x="dup">Duplicate</button>'}<span class="sp"></span><button type="button" class="btn" data-x="close">Cancel</button><button type="submit" class="btn pri">Save</button></div></form>`;
  $('#ov').hidden=false;
+ const kv=()=>{const c=(document.querySelector('input[name=cat]:checked')||{}).value;$('#w-kind').hidden=c!=='em'||$('#f-ad').checked};$('#fm').addEventListener('change',e=>{if(e.target.name==='cat'||e.target.id==='f-ad')kv()});
  $('#f-ad').addEventListener('change',e=>{$('#w-t').hidden=e.target.checked;$('#w-ed').hidden=!e.target.checked;$('#w-yr').hidden=!e.target.checked});
  $('#fm').addEventListener('submit',save);
  setTimeout(()=>$('#f-title').focus(),30);
@@ -675,6 +688,8 @@ async function save(ev){
  const ad=$('#f-ad').checked,date=$('#f-date').value,catId=(document.querySelector('input[name=cat]:checked')||{}).value||'em';
  const e={id:edit.id||uid(),title:$('#f-title').value.trim()||cat(catId).name,cat:catId,date,allDay:ad,location:$('#f-loc').value.trim(),notes:$('#f-notes').value.trim()};
  if(edit.gid)e.gid=edit.gid;
+ if(catId==='em'&&!ad&&(document.querySelector('input[name=kind]:checked')||{}).value==='event')e.kind='event';
+ if(edit.r!=null)e.r=edit.r;
  if(!date){$('#f-err').textContent='Pick a date.';return}
  if(ad){let ed=$('#f-ed').value||date;if(ed<date)ed=date;e.endDate=ed;if($('#f-yr').checked){e.yearly=true;e.endDate=date}}
  else{e.start=$('#f-s').value;let en=$('#f-e').value;if(en==='23:59')en='24:00';e.end=en;if(!e.start||!en||tm(en)<=tm(e.start)){$('#f-err').textContent='The end time needs to be after the start.';return}}
@@ -696,13 +711,13 @@ function weekEvents(ws){const a=ymd(ws),b=ymd(addD(ws,6));return Object.values(E
 function saveIdeal(){
  const wk=weekEvents(view.week).filter(e=>!e.allDay);
  if(!wk.length)return toast('Plan this week the way you like it first, then save it as your ideal week.');
- const prev=S.cfg.ideal;S.cfg.ideal=wk.map(e=>({wd:pd(e.date).getDay(),title:e.title,cat:e.cat,start:e.start,end:e.end,location:e.location||'',notes:e.notes||''}));putCfg();render();
+ const prev=S.cfg.ideal;S.cfg.ideal=wk.map(e=>({wd:pd(e.date).getDay(),title:e.title,cat:e.cat,start:e.start,end:e.end,location:e.location||'',notes:e.notes||'',kind:e.kind||''}));putCfg();render();
  toast('Saved '+wk.length+' blocks as your ideal week',()=>{S.cfg.ideal=prev;putCfg()});
 }
 function applyIdeal(){
  const made=[];
  for(const b of S.cfg.ideal||[]){const ds=ymd(addD(view.week,(b.wd+6)%7));if(Object.values(EV).some(e=>e.date===ds&&e.title===b.title&&e.start===b.start))continue;
-  const e={id:uid(),title:b.title,cat:b.cat,date:ds,allDay:false,start:b.start,end:b.end,location:b.location,notes:b.notes};putEv(e);made.push(e)}
+  const e={id:uid(),title:b.title,cat:b.cat,date:ds,allDay:false,start:b.start,end:b.end,location:b.location,notes:b.notes};if(b.kind)e.kind=b.kind;putEv(e);made.push(e)}
  render();toast(made.length?'Added your ideal week ('+made.length+' blocks)':'Your ideal week is already in place',made.length?()=>made.forEach(x=>delEv(x.id)):null);
 }
 function fillWork(){
@@ -751,14 +766,14 @@ function drawReview(anim){
  let h=`<div class="sheet rev${anim?' anim':''}"><h3>How did your week go?</h3><p class="hint" style="margin:-6px 0 14px">${range}. Tick what happened so you can see your plan next to real life.</p>`;
  if(!bl.length)h+='<p>No blocks were planned this week.</p>';
  else{
-  h+=`<div class="rsum"><div class="rtot"><b>${fmtH(tv/60)}</b> lived <span>of ${fmtH(tp/60)} planned</span>${left?`<em>${left} block${left>1?'s':''} to check</em>`:'<em class="ok">All checked</em>'}</div>`+cats.map(x=>`<div class="rrow" style="--c:${col_(x.c.color)}"><span class="rn"><span class="dot" style="background:var(--c)"></span>${esc(x.c.name)}</span><span class="rbar"><i style="width:${x.p?Math.min(100,x.v/x.p*100):0}%"></i></span><span class="rv">${fmtH(x.v/60)} <small>/ ${fmtH(x.p/60)}</small></span></div>`).join('')+'</div>';
+  h+=`<div class="rsum"><div class="rtot"><b>${fmtH(tv/60)}</b> lived <span>of ${fmtH(tp/60)} planned</span>${left?`<em>${left} block${left>1?'s':''} to check</em>`:'<em class="ok">All checked</em>'}</div>`+cats.map(x=>`<div class="rrow" style="--c:${col_(x.c.color)}"><span class="rn"><span class="dot" style="background:var(--c)"></span>${esc(x.c.name)}</span><span class="rbar"><i style="width:${x.p?Math.min(100,x.v/x.p*100):0}%"></i></span><span class="rv">${fmtH(x.v/60)} <small>/ ${fmtH(x.p/60)}</small></span>${x.c.id==='em'?(()=>{const l=bl.filter(e=>e.cat==='em'),ev=l.filter(e=>e.kind==='event'),lv=a=>a.filter(e=>e.r!=null).reduce((s,e)=>s+lived(e),0);return `<div class="ksplit rk"><span>${fmtH((lv(l)-lv(ev))/60)} regular</span><span class="kev">★ ${fmtH(lv(ev)/60)} event hours <small>of ${fmtH(ev.reduce((s,e)=>s+dur(e),0)/60)} planned</small></span></div>`})():''}</div>`).join('')+'</div>';
   const pt=patterns(ws);
   if(pt.length)h+='<p class="lbl" style="margin:16px 0 6px">What I noticed</p><div class="rpat">'+pt.map(p=>`<div style="--c:${col_(p.c.color)}"><b>${esc(p.t)}</b><span>${esc(p.fix)}</span></div>`).join('')+'</div>';
   h+=`<div class="bar1" style="margin:16px 0 6px"><p class="lbl" style="margin:0">Your blocks</p><span class="sp"></span>${left?'<button class="btn" type="button" data-x="rall">Mark the rest as done</button>':''}</div><div class="rlist">`;
   let last='';
   for(const e of bl){if(e.date!==last){last=e.date;h+=`<div class="pm">${pd(e.date).toLocaleDateString('en-US',{weekday:'long',month:'short',day:'numeric'})}</div>`}
    const st=e.r==null?'':e.r==='done'?'done':e.r==='skip'?'skip':'part';
-   h+=`<div class="ri ${st}" style="--c:${col_(cat(e.cat).color)}"><div class="rt"><b>${esc(e.title)}</b><span>${fmtT(tm(e.start))} – ${fmtT(tm(e.end))} · ${fmtH(dur(e)/60)}</span></div><div class="rbtn" role="group" aria-label="What happened"><button type="button" data-rv="${esc(e.id)}" data-s="done" class="${st==='done'?'on':''}" aria-label="Done">✓ Done</button><button type="button" data-rv="${esc(e.id)}" data-s="part" class="${st==='part'?'on':''}">Partly</button><button type="button" data-rv="${esc(e.id)}" data-s="skip" class="${st==='skip'?'on':''}" aria-label="Skipped">Skipped</button></div>${st==='part'?`<label class="rh">Hours I actually did <input type="number" min="0" max="${dur(e)/60}" step="0.25" value="${+(e.r/60).toFixed(2)}" data-rh="${esc(e.id)}" inputmode="decimal"></label>`:''}</div>`}
+   h+=`<div class="ri ${st}" style="--c:${col_(cat(e.cat).color)}"><div class="rt"><b>${esc(e.title)}</b>${e.kind==='event'?'<em class="ktag">★ Event hours</em>':''}<span>${fmtT(tm(e.start))} – ${fmtT(tm(e.end))} · ${fmtH(dur(e)/60)}</span></div><div class="rbtn" role="group" aria-label="What happened"><button type="button" data-rv="${esc(e.id)}" data-s="done" class="${st==='done'?'on':''}" aria-label="Done">✓ Done</button><button type="button" data-rv="${esc(e.id)}" data-s="part" class="${st==='part'?'on':''}">Partly</button><button type="button" data-rv="${esc(e.id)}" data-s="skip" class="${st==='skip'?'on':''}" aria-label="Skipped">Skipped</button></div>${st==='part'?`<label class="rh">Hours I actually did <input type="number" min="0" max="${dur(e)/60}" step="0.25" value="${+(e.r/60).toFixed(2)}" data-rh="${esc(e.id)}" inputmode="decimal"></label>`:''}</div>`}
   h+='</div>';
  }
  const nx=ymd(addD(ws,7));
@@ -920,6 +935,7 @@ seedBdays();
 route();setSync();
 if(tok)onAuth();else if(canAuto())setTimeout(()=>signIn(true),400);
 setInterval(()=>{if(document.visibilityState==='visible'&&tok){refreshWeek();sync()}},300000);
+$('#sync').addEventListener('click',e=>{if(e.target.closest('[data-a=syncnow]')){if(tok&&Date.now()<tokExp)sync().then(()=>{refreshWeek();toast(storeNote==='offline'?'Offline right now. Will sync when you are back.':'Up to date with your other devices')});else signIn(true)}else if(e.target.closest('[data-a=gconnect]'))signIn(false)});
 setInterval(()=>{if(document.visibilityState==='visible'&&tok&&Date.now()<tokExp&&!dirty&&$('#ov').hidden)sync()},20000);
 addEventListener('focus',()=>{if(tok&&Date.now()<tokExp)sync()});addEventListener('pageshow',e=>{if(e.persisted&&tok&&Date.now()<tokExp){refreshWeek();sync()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(tok&&Date.now()<tokExp){refreshWeek();sync()}else if(tok||localStorage.getItem(SIGNK)){tok='';mcp=null;if(canAuto()&&$('#ov').hidden)signIn(true);else{render();setSync()}}});
